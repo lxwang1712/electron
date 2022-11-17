@@ -141,12 +141,12 @@ int NodeMain(int argc, char* argv[]) {
     if (flags_exit_code != 0)
       exit(flags_exit_code);
 
-    node::InitializationSettingsFlags flags = node::kRunPlatformInit;
-    node::InitializationResult result =
-        node::InitializeOncePerProcess(argc, argv, flags);
+    std::unique_ptr<node::InitializationResult> result =
+        node::InitializeOncePerProcess(
+            std::vector<std::string>(argv, argv + argc));
 
-    if (result.early_return)
-      exit(result.exit_code);
+    if (result->early_return())
+      exit(result->exit_code());
 
     gin::V8Initializer::LoadV8Snapshot(
         gin::V8SnapshotFileType::kWithAdditionalContext);
@@ -176,7 +176,7 @@ int NodeMain(int argc, char* argv[]) {
       uint64_t env_flags = node::EnvironmentFlags::kDefaultFlags |
                            node::EnvironmentFlags::kHideConsoleWindows;
       env = node::CreateEnvironment(
-          isolate_data, gin_env.context(), result.args, result.exec_args,
+          isolate_data, gin_env.context(), result->args(), result->exec_args(),
           static_cast<node::EnvironmentFlags::Flags>(env_flags));
       CHECK_NE(nullptr, env);
 
